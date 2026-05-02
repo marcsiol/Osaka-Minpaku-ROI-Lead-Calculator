@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Osaka Minpaku ROI &amp; Risk Calculator — Acquisition Triage Tool</title>
+<meta name="description" content="A buyer-facing acquisition triage calculator for Osaka minpaku (民泊) properties. Estimate monthly cash flow, breakeven occupancy, yield, and regulatory risk pressure in under five minutes." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700;9..144,900&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:        #0d0d0c;
+    --paper:      #f4efe6;
+    --paper-2:    #ebe4d6;
+    --rule:       #1a1a18;
+    --muted:      #6b6357;
+    --accent:     #c2410c;       /* terracotta */
+    --accent-2:   #115e59;       /* deep teal  */
+    --green:      #16623a;
+    --yellow:     #b07b00;
+    --red:        #a01818;
+    --grid:       rgba(13,13,12,0.06);
+    --shadow:     0 1px 0 rgba(13,13,12,0.08), 0 12px 40px -20px rgba(13,13,12,0.25);
+    --serif:      'Fraunces', 'Noto Serif JP', Georgia, serif;
+    --mono:       'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: -1px -1px;
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 48px 28px 96px;
+  }
+
+  /* ---------- masthead ---------- */
+  header.mast {
+    border-top: 4px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 14px 0 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .mast .lhs { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .mast .kanji {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 900;
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  .mast .pub {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+  }
+  .mast .meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+  }
+
+  /* ---------- hero ---------- */
+  .hero {
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--ink);
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 56px;
+    align-items: end;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    margin: 0 0 18px;
+  }
+  .hero h1 em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .hero h1 .underline {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 8px;
+    text-decoration-color: var(--accent-2);
+  }
+  .deck {
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--ink);
+    max-width: 56ch;
+  }
+  .hero aside {
+    border-left: 1px solid var(--ink);
+    padding-left: 28px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .hero aside b {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--ink);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .hero aside .row { margin-bottom: 14px; }
+
+  /* ---------- intro panel ---------- */
+  .intro {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    border: 1px solid var(--ink);
+    background: var(--paper-2);
+  }
+  .intro > div {
+    padding: 22px 24px;
+    border-right: 1px solid var(--ink);
+  }
+  .intro > div:last-child { border-right: none; }
+  .intro h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    margin: 0 0 10px;
+    color: var(--accent);
+  }
+  .intro p { margin: 0; font-size: 15px; line-height: 1.5; }
+
+  /* ---------- main calc ---------- */
+  .calc {
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 0;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+  .panel { padding: 32px 32px 36px; }
+  .panel.inputs { border-right: 1px solid var(--ink); }
+  .panel.outputs {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .panel.outputs .section-tag { color: #f0a875; }
+  .section-tag::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.4;
+  }
+  .panel h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+  }
+  .panel.outputs h2 { color: var(--paper); }
+
+  /* input grid */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 22px;
+  }
+  .field { display: flex; flex-direction: column; }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .field label .hint {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: none;
+    letter-spacing: 0.04em;
+    font-style: italic;
+  }
+  .field .input-wrap {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    transition: box-shadow 120ms ease;
+  }
+  .field .input-wrap:focus-within {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  .field .prefix, .field .suffix {
+    background: var(--paper-2);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    border-right: 1px solid var(--ink);
+  }
+  .field .suffix { border-right: none; border-left: 1px solid var(--ink); }
+  .field input[type="number"] {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--ink);
+    width: 100%;
+    min-width: 0;
+    outline: none;
+  }
+  .field input[type="number"]::-webkit-outer-spin-button,
+  .field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .field input[type="number"] { -moz-appearance: textfield; }
+
+  .toggle-row {
+    margin-top: 6px;
+    padding: 14px;
+    background: var(--paper-2);
+    border: 1px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toggle-row label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin: 0;
+    display: block;
+  }
+  .toggle-row .pills {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+  }
+  .pill {
+    flex: 1;
+    padding: 8px 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: center;
+    cursor: pointer;
+    border-right: 1px solid var(--ink);
+    background: var(--paper);
+    transition: all 120ms ease;
+  }
+  .pill:last-child { border-right: none; }
+  .pill.active { background: var(--ink); color: var(--paper); }
+  .pill:hover:not(.active) { background: var(--paper-2); }
+
+  /* outputs */
+  .out-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(244,239,230,0.18);
+    border: 1px solid rgba(244,239,230,0.18);
+  }
+  .out {
+    background: var(--ink);
+    padding: 20px 18px 18px;
+    position: relative;
+    min-height: 110px;
+  }
+  .out .k {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: rgba(244,239,230,0.55);
+    margin-bottom: 8px;
+  }
+  .out .v {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    color: var(--paper);
+    font-variant-numeric: tabular-nums;
+  }
+  .out .v.small { font-size: 24px; }
+  .out .sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: rgba(244,239,230,0.55);
+    margin-top: 6px;
+    letter-spacing: 0.04em;
+  }
+  .out.span2 { grid-column: 1 / -1; }
+  .out.negative .v { color: #f0a875; }
+
+  /* risk light */
+  .risk-card {
+    margin-top: 18px;
+    padding: 22px 24px;
+    border: 1px solid rgba(244,239,230,0.18);
+    background: var(--ink);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 22px;
+    align-items: center;
+  }
+  .stoplight {
+    width: 64px;
+    height: 168px;
+    background: #050505;
+    border: 1px solid rgba(244,239,230,0.22);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .lamp {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 1px solid rgba(244,239,230,0.18);
+    transition: all 240ms ease;
+  }
+  .lamp.on.green  { background: var(--green);  box-shadow: 0 0 24px rgba(34,160,80,0.6); }
+  .lamp.on.yellow { background: #d39400;       box-shadow: 0 0 24px rgba(211,148,0,0.6); }
+  .lamp.on.red    { background: #d22d2d;       box-shadow: 0 0 28px rgba(210,45,45,0.7); }
+  .risk-text .label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: rgba(244,239,230,0.55);
+    margin-bottom: 6px;
+  }
+  .risk-text h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 28px;
+    margin: 0 0 8px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .risk-text h3.green-t  { color: #5fd292; }
+  .risk-text h3.yellow-t { color: #f0c060; }
+  .risk-text h3.red-t    { color: #ff7a7a; }
+  .risk-text p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(244,239,230,0.85);
+    max-width: 46ch;
+  }
+
+  /* assumptions strip */
+  .assump {
+    margin-top: 18px;
+    padding: 14px 18px;
+    background: rgba(244,239,230,0.06);
+    border: 1px dashed rgba(244,239,230,0.22);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: rgba(244,239,230,0.7);
+  }
+  .assump b { color: var(--paper); font-weight: 500; }
+
+  /* --------- CTA --------- */
+  .cta {
+    margin-top: 56px;
+    border: 1px solid var(--ink);
+    background: var(--paper-2);
+    padding: 42px 44px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 40px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 90% 20%, rgba(194,65,12,0.15), transparent 40%),
+      radial-gradient(circle at 10% 90%, rgba(17,94,89,0.12), transparent 45%);
+    pointer-events: none;
+  }
+  .cta > * { position: relative; z-index: 1; }
+  .cta .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .cta h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 38px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+  }
+  .cta h2 em { font-style: italic; color: var(--accent); }
+  .cta p { margin: 0 0 18px; font-size: 16px; max-width: 56ch; }
+  .cta ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .cta ul li {
+    padding: 6px 0;
+    border-top: 1px solid rgba(13,13,12,0.18);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .cta ul li:first-child { border-top: none; }
+  .cta ul li::before {
+    content: '◆';
+    color: var(--accent);
+    margin-right: 6px;
+  }
+  .cta-actions {
+    border-left: 1px solid var(--ink);
+    padding-left: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .cta-actions .price {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .cta-actions .price b {
+    display: block;
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--ink);
+    text-transform: none;
+    letter-spacing: -0.01em;
+    margin-top: 2px;
+  }
+  .btn {
+    display: inline-block;
+    padding: 16px 22px;
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    text-align: center;
+    transition: all 160ms ease;
+    border: 1px solid var(--ink);
+  }
+  .btn:hover { background: var(--accent); border-color: var(--accent); }
+  .btn.ghost {
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn.ghost:hover { background: var(--ink); color: var(--paper); }
+
+  /* footer */
+  footer {
+    margin-top: 64px;
+    padding-top: 28px;
+    border-top: 1px solid var(--ink);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  footer a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); }
+
+  /* responsive */
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; }
+    .hero aside { border-left: none; border-top: 1px solid var(--ink); padding-left: 0; padding-top: 18px; }
+    .calc { grid-template-columns: 1fr; }
+    .panel.inputs { border-right: none; border-bottom: 1px solid var(--ink); }
+    .intro { grid-template-columns: 1fr; }
+    .intro > div { border-right: none; border-bottom: 1px solid var(--ink); }
+    .intro > div:last-child { border-bottom: none; }
+    .cta { grid-template-columns: 1fr; padding: 32px 28px; }
+    .cta-actions { border-left: none; border-top: 1px solid var(--ink); padding-left: 0; padding-top: 24px; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 28px 18px 64px; }
+    .field-grid { grid-template-columns: 1fr; }
+    .out-grid { grid-template-columns: 1fr; }
+    .panel { padding: 22px 20px 26px; }
+    .hero { padding: 32px 0 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Masthead -->
+  <header class="mast">
+    <div class="lhs">
+      <span class="kanji">大阪・民泊</span>
+      <span class="pub">Osaka Hospitality Intelligence</span>
+    </div>
+    <div class="meta">Vol. I · Acquisition Triage Tool · Updated 2026</div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div>
+      <h1>The Osaka Minpaku<br><em>ROI &amp; Risk</em> <span class="underline">Calculator</span>.</h1>
+      <p class="deck">A five-minute screen for prospective minpaku (民泊) buyers. Plug in the deal terms you actually have — purchase price, ADR, occupancy, license costs, the operator running the proximity check next door — and see whether the numbers survive a regulatory-cost-floor stress test before you fly to Osaka.</p>
+    </div>
+    <aside>
+      <div class="row">
+        <b>Built for</b>
+        Buyers screening minpaku properties across Naniwa, Chuo, Nishi, Tennoji and surrounding wards.
+      </div>
+      <div class="row">
+        <b>Time required</b>
+        ~5 minutes per property
+      </div>
+      <div class="row">
+        <b>Output</b>
+        Cash flow · Yield · Breakeven · Risk
+      </div>
+    </aside>
+  </section>
+
+  <!-- Intro grid -->
+  <section class="intro">
+    <div>
+      <h3>What it is</h3>
+      <p>An interactive triage layer over the Osaka regulatory-cost-floor research — meaning it bakes in license, compliance, and proximity-operator costs that buyer pro-formas usually under-model.</p>
+    </div>
+    <div>
+      <h3>Who should use it</h3>
+      <p>Individual investors and small funds evaluating a specific Osaka minpaku deal who need a defensible first-pass number before committing diligence dollars. Not a substitute for a closing-grade memo.</p>
+    </div>
+    <div>
+      <h3>One critical caveat</h3>
+      <p>This tool models <em>economics</em>, not <em>legality</em>. Osaka's 大阪市 minpaku regime, the 180-day national cap, ward-specific zoning, and proximity-operator dynamics shift frequently. <b>Always verify current licensing and ward-level rules with local counsel before transacting.</b></p>
+    </div>
+  </section>
+
+  <!-- Calculator -->
+  <section class="calc" aria-labelledby="calc-heading">
+    <!-- Inputs -->
+    <div class="panel inputs">
+      <div class="section-tag">Step 01 — Deal Inputs</div>
+      <h2 id="calc-heading">Enter the deal.</h2>
+
+      <div class="field-grid">
+
+        <div class="field">
+          <label for="price">Purchase Price <span class="hint">all-in, JPY</span></label>
+          <div class="input-wrap">
+            <span class="prefix">¥</span>
+            <input type="number" id="price" value="45000000" min="0" step="500000" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="downpct">Equity Down <span class="hint">% of price</span></label>
+          <div class="input-wrap">
+            <input type="number" id="downpct" value="35" min="0" max="100" step="1" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rate">Loan Rate <span class="hint">annual %</span></label>
+          <div class="input-wrap">
+            <input type="number" id="rate" value="3.2" min="0" max="20" step="0.1" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="term">Loan Term <span class="hint">years</span></label>
+          <div class="input-wrap">
+            <input type="number" id="term" value="25" min="1" max="40" step="1" />
+            <span class="suffix">yr</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="adr">ADR <span class="hint">per booked night</span></label>
+          <div class="input-wrap">
+            <span class="prefix">¥</span>
+            <input type="number" id="adr" value="22000" min="0" step="500" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="occ">Occupancy <span class="hint">% of available nights</span></label>
+          <div class="input-wrap">
+            <input type="number" id="occ" value="68" min="0" max="100" step="1" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cleancost">Cleaning &amp; Linen <span class="hint">per turnover</span></label>
+          <div class="input-wrap">
+            <span class="prefix">¥</span>
+            <input type="number" id="cleancost" value="5500" min="0" step="100" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="los">Avg Length of Stay <span class="hint">nights</span></label>
+          <div class="input-wrap">
+            <input type="number" id="los" value="3" min="1" max="30" step="1" />
+            <span class="suffix">nts</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="mgmt">Management Fee <span class="hint">% of revenue</span></label>
+          <div class="input-wrap">
+            <input type="number" id="mgmt" value="22" min="0" max="100" step="1" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="utils">Utilities + Internet <span class="hint">monthly</span></label>
+          <div class="input-wrap">
+            <span class="prefix">¥</span>
+            <input type="number" id="utils" value="28000" min="0" step="1000" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="license">License &amp; Compliance <span class="hint">amortized monthly</span></label>
+          <div class="input-wrap">
+            <span class="prefix">¥</span>
+            <input type="number" id="license" value="35000" min="0" step="1000" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="proximity">Proximity Operator Cost <span class="hint">monthly retainer</span></label>
+          <div class="input-wrap">
+            <span class="prefix">¥</span>
+            <input type="number" id="proximity" value="40000" min="0" step="1000" />
+          </div>
+        </div>
+
+        <div class="field full">
+          <div class="toggle-row">
+            <label>180-Day Cap Mode <span class="hint" style="float:right;text-transform:none;letter-spacing:0;font-style:italic;">— some Osaka wards cap legal operating nights</span></label>
+            <div class="pills" role="radiogroup" aria-label="180-Day Cap Mode">
+              <div class="pill active" data-cap="0" role="radio" aria-checked="true">No Cap (365)</div>
+              <div class="pill" data-cap="180" role="radio" aria-checked="false">180-Day Cap</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Outputs -->
+    <div class="panel outputs">
+      <div class="section-tag">Step 02 — Live Outputs</div>
+      <h2>The numbers.</h2>
+
+      <div class="out-grid">
+        <div class="out" id="out-base">
+          <div class="k">Base Monthly Net Cash Flow</div>
+          <div class="v" id="v-base">¥0</div>
+          <div class="sub" id="sub-base">After all opex &amp; debt service</div>
+        </div>
+        <div class="out" id="out-stress">
+          <div class="k">Stress Monthly Net Cash Flow</div>
+          <div class="v" id="v-stress">¥0</div>
+          <div class="sub">Occupancy −15pp, ADR −10%</div>
+        </div>
+        <div class="out">
+          <div class="k">Breakeven Occupancy</div>
+          <div class="v small" id="v-breakeven">0%</div>
+          <div class="sub">Where net cash flow = 0</div>
+        </div>
+        <div class="out">
+          <div class="k">Estimated Annualized Yield</div>
+          <div class="v small" id="v-yield">0%</div>
+          <div class="sub" id="sub-yield">Cash-on-cash, on equity</div>
+        </div>
+      </div>
+
+      <div class="risk-card" id="risk-card">
+        <div class="stoplight" aria-hidden="true">
+          <div class="lamp red" id="lamp-red"></div>
+          <div class="lamp yellow" id="lamp-yellow"></div>
+          <div class="lamp green on" id="lamp-green"></div>
+        </div>
+        <div class="risk-text">
+          <div class="label">Regulatory-Risk Pressure</div>
+          <h3 id="risk-title" class="green-t">GREEN — Defensible</h3>
+          <p id="risk-blurb">Cash flow comfortably absorbs the regulatory cost floor and survives a stress test. Move to deeper diligence.</p>
+        </div>
+      </div>
+
+      <div class="assump">
+        <b>How the math works:</b> Revenue = ADR × Occupancy × 30.4 nights. Cleaning is charged per turnover (nights ÷ length-of-stay). Debt service uses standard amortization; if down = 100% the loan term and rate are ignored. Yield is annualized net cash flow over equity invested. Stress = occupancy −15pp, ADR −10%. 180-day cap mode pro-rates revenue and turnover-driven costs by 180/365.
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta" id="cta">
+    <div>
+      <div class="tag">Step 03 — Go Beyond The Calculator</div>
+      <h2>Get a <em>closing-grade</em> Osaka minpaku acquisition screen.</h2>
+      <p>The calculator above is a triage. The paid screen is what you take to the closing table — ward-specific licensing posture, proximity-operator landscape, ADR comps with real distribution mix, and a written go/no-go memo on the specific property you're underwriting.</p>
+      <ul>
+        <li><span>Ward licensing &amp; zoning posture</span><span>included</span></li>
+        <li><span>Proximity-operator + neighbor risk map</span><span>included</span></li>
+        <li><span>ADR / occupancy comps from active inventory</span><span>included</span></li>
+        <li><span>Written go / no-go memo (PDF)</span><span>included</span></li>
+        <li><span>One 45-min walk-through call</span><span>included</span></li>
+      </ul>
+    </div>
+    <div class="cta-actions">
+      <div class="price">
+        Acquisition Screen — Single Property
+        <b>From ¥180,000</b>
+      </div>
+      <a class="btn" href="mailto:osaka.minpaku.intel@gmail.com?subject=Osaka%20Minpaku%20Acquisition%20Screen%20Inquiry&body=Property%20address%20or%20listing%20URL%3A%0A%0AAsking%20price%3A%0A%0ATimeline%3A%0A%0ANotes%3A%0A">Request The Paid Screen →</a>
+      <a class="btn ghost" href="mailto:osaka.minpaku.intel@gmail.com?subject=Osaka%20Custom%20Memo%20Inquiry">Or commission a custom memo</a>
+      <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.14em;margin-top:6px;">
+        Reply within 1 business day · Singapore-based
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>© 2026 Osaka Hospitality Intelligence · Acquisition Triage Tool</div>
+    <div>Not investment, legal, or tax advice · 民泊新法対応</div>
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fmtJPY = (n) => {
+    const sign = n < 0 ? '−' : '';
+    const abs = Math.abs(Math.round(n));
+    return sign + '¥' + abs.toLocaleString('en-US');
+  };
+  const fmtPct = (n, d=1) => (isFinite(n) ? n.toFixed(d) + '%' : '—');
+
+  let capMode = 0; // 0 or 180
+
+  // pill toggle
+  document.querySelectorAll('.pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach(x => {
+        x.classList.remove('active');
+        x.setAttribute('aria-checked', 'false');
+      });
+      p.classList.add('active');
+      p.setAttribute('aria-checked', 'true');
+      capMode = parseInt(p.dataset.cap, 10);
+      compute();
+    });
+  });
+
+  // Monthly debt service via standard amortization
+  function monthlyPayment(principal, annualRatePct, years) {
+    if (principal <= 0) return 0;
+    const r = (annualRatePct / 100) / 12;
+    const n = years * 12;
+    if (r === 0) return principal / n;
+    return principal * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  }
+
+  // Core engine — returns monthly NCF for a given occupancy %, ADR
+  function monthlyNCF(occPct, adr, ctx) {
+    const nightsPerMonth = 30.4;
+    let bookedNights = nightsPerMonth * (occPct / 100);
+
+    // 180-day cap pro-ration: caps annual nights, so we reduce monthly proportionally
+    let revShare = 1, costShareTurnover = 1;
+    if (ctx.cap === 180) {
+      const annualBookedUncapped = bookedNights * 12;
+      if (annualBookedUncapped > 180) {
+        revShare = 180 / annualBookedUncapped;
+        costShareTurnover = revShare; // turnovers also pro-rated
+      }
+    }
+
+    const grossRev = bookedNights * adr * revShare;
+    const turnovers = (bookedNights / Math.max(1, ctx.los)) * costShareTurnover;
+    const cleaning = turnovers * ctx.cleancost;
+    const mgmt = grossRev * (ctx.mgmt / 100);
+    const utils = ctx.utils;
+    const license = ctx.license;
+    const proximity = ctx.proximity;
+    const debt = ctx.debtMonthly;
+
+    const totalCost = cleaning + mgmt + utils + license + proximity + debt;
+    return grossRev - totalCost;
+  }
+
+  // Find breakeven occupancy via binary search (where NCF = 0 at base ADR)
+  function findBreakevenOcc(ctx) {
+    let lo = 0, hi = 100;
+    let ncfHi = monthlyNCF(hi, ctx.adr, ctx);
+    let ncfLo = monthlyNCF(lo, ctx.adr, ctx);
+    if (ncfLo >= 0) return 0;
+    if (ncfHi < 0) return Infinity;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      const ncf = monthlyNCF(mid, ctx.adr, ctx);
+      if (ncf < 0) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function compute() {
+    const ctx = {
+      price:     +$('price').value     || 0,
+      downpct:   +$('downpct').value   || 0,
+      rate:      +$('rate').value      || 0,
+      term:      +$('term').value      || 25,
+      adr:       +$('adr').value       || 0,
+      occ:       +$('occ').value       || 0,
+      cleancost: +$('cleancost').value || 0,
+      los:       +$('los').value       || 1,
+      mgmt:      +$('mgmt').value      || 0,
+      utils:     +$('utils').value     || 0,
+      license:   +$('license').value   || 0,
+      proximity: +$('proximity').value || 0,
+      cap:       capMode,
+    };
+
+    const equity    = ctx.price * (ctx.downpct / 100);
+    const principal = ctx.price - equity;
+    ctx.debtMonthly = monthlyPayment(principal, ctx.rate, ctx.term);
+
+    const baseNCF   = monthlyNCF(ctx.occ, ctx.adr, ctx);
+    const stressOcc = Math.max(0, ctx.occ - 15);
+    const stressADR = ctx.adr * 0.9;
+    const stressNCF = monthlyNCF(stressOcc, stressADR, ctx);
+
+    const beOcc     = findBreakevenOcc(ctx);
+    const annualNCF = baseNCF * 12;
+    const yieldPct  = equity > 0 ? (annualNCF / equity) * 100 : NaN;
+
+    // Render
+    $('v-base').textContent   = fmtJPY(baseNCF);
+    $('v-stress').textContent = fmtJPY(stressNCF);
+    $('out-base').classList.toggle('negative', baseNCF < 0);
+    $('out-stress').classList.toggle('negative', stressNCF < 0);
+
+    $('v-breakeven').textContent = isFinite(beOcc)
+      ? (beOcc < 100 ? beOcc.toFixed(1) + '%' : '>100% (infeasible)')
+      : '∞ (infeasible)';
+
+    if (equity <= 0) {
+      $('v-yield').textContent = '—';
+      $('sub-yield').textContent = 'Set equity down > 0 to compute';
+    } else {
+      $('v-yield').textContent = fmtPct(yieldPct, 1);
+      $('sub-yield').textContent = `On ${fmtJPY(equity)} equity invested`;
+    }
+
+    // Risk logic
+    // GREEN  : base NCF > 0 AND stress NCF > 0 AND breakeven < 55%
+    // YELLOW : base NCF > 0 AND (stress < 0 OR breakeven 55–75%)
+    // RED    : base NCF <= 0 OR breakeven > 75% OR breakeven infeasible
+    let risk = 'green';
+    if (baseNCF <= 0 || !isFinite(beOcc) || beOcc > 75) {
+      risk = 'red';
+    } else if (stressNCF < 0 || beOcc > 55) {
+      risk = 'yellow';
+    }
+
+    setRisk(risk);
+  }
+
+  function setRisk(level) {
+    ['lamp-red','lamp-yellow','lamp-green'].forEach(id => $(id).classList.remove('on'));
+    const t = $('risk-title');
+    const b = $('risk-blurb');
+    t.classList.remove('green-t','yellow-t','red-t');
+
+    if (level === 'green') {
+      $('lamp-green').classList.add('on');
+      t.textContent = 'GREEN — Defensible';
+      t.classList.add('green-t');
+      b.textContent = 'Cash flow comfortably absorbs the regulatory cost floor and survives a stress test (occupancy −15pp, ADR −10%). Move to deeper diligence — verify ward-specific licensing and proximity-operator posture before LOI.';
+    } else if (level === 'yellow') {
+      $('lamp-yellow').classList.add('on');
+      t.textContent = 'YELLOW — Marginal';
+      t.classList.add('yellow-t');
+      b.textContent = 'Base case works, but the deal is sensitive to a modest demand shock or breaks down at moderately-low occupancy. Pressure-test ADR and recheck management/proximity-operator costs before committing diligence dollars.';
+    } else {
+      $('lamp-red').classList.add('on');
+      t.textContent = 'RED — Walk Away (or reprice)';
+      t.classList.add('red-t');
+      b.textContent = 'The deal does not clear the regulatory cost floor under realistic assumptions. Either you have a pricing thesis the seller will not accept, or this property does not pencil as a minpaku. Reprice or pass.';
+    }
+  }
+
+  // Bind inputs
+  ['price','downpct','rate','term','adr','occ','cleancost','los','mgmt','utils','license','proximity']
+    .forEach(id => $(id).addEventListener('input', compute));
+
+  compute();
+})();
+</script>
+</body>
+</html>
